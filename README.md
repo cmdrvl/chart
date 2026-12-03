@@ -6,7 +6,9 @@ Render a chart from a table, then check the published image against its source. 
 
 ## Make a chart
 
-From this checkout, install with `cargo install --locked --path .`. The example uses an illustrative portfolio. Its spec names the columns, title and units. The CSV supplies every bar and value label.
+Install with `brew install cmdrvl/tap/chart`, or build from this checkout with `cargo install --locked --path .`.
+
+Run the example from the repository root. Its spec names the columns, title and units. The CSV supplies every bar and value label for the illustrative portfolio.
 
 ```sh
 chart render examples/exposure.yaml --data examples/exposure.csv \
