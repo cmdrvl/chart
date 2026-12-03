@@ -26,6 +26,16 @@ fn read_checked(p: &Path, l: &Locks) -> Result<Vec<u8>> {
     l.check(p, &b)?;
     Ok(b)
 }
+fn read_artifact(p: &Path, l: &Locks) -> Result<Vec<u8>> {
+    let bytes = read(p)?;
+    if l.files
+        .iter()
+        .any(|lock| !cmdrvl_core::lockfile::candidates(lock, &p.to_string_lossy()).is_empty())
+    {
+        l.check(p, &bytes)?;
+    }
+    Ok(bytes)
+}
 fn validate_paths(mode: &str, spec: Option<&Path>, f: &Files, out: Option<&Path>) -> Result<()> {
     let canonical = |p: &Path| -> Result<PathBuf> {
         if p.exists() {
@@ -188,7 +198,7 @@ pub fn execute(mode: &str, path: Option<&Path>, f: &Files, out: Option<&Path>) -
                     info["itxt_embedded"] = true.into()
                 }
                 if mode == "verify" {
-                    let published = read_checked(p, &locks)?;
+                    let published = read_artifact(p, &locks)?;
                     info = artifact(p, &published);
                     if b != published {
                         result.fail(BYTES,json!({"artifact":name,"expected":hash(&b),"observed":hash(&published)}))
@@ -210,7 +220,7 @@ pub fn execute(mode: &str, path: Option<&Path>, f: &Files, out: Option<&Path>) -
         }
     } else {
         if let Some(p) = &f.svg {
-            let bytes = read_checked(p, &locks)?;
+            let bytes = read_artifact(p, &locks)?;
             let r = rel
                 .as_ref()
                 .ok_or_else(|| err(SPEC, "SVG audit requires --data"))?;
@@ -235,7 +245,7 @@ pub fn execute(mode: &str, path: Option<&Path>, f: &Files, out: Option<&Path>) -
             data_band = "MATCH";
         }
         if let Some(p) = &f.png {
-            let bytes = read_checked(p, &locks)?;
+            let bytes = read_artifact(p, &locks)?;
             report["outputs"]["png"] = artifact(p, &bytes);
             if let Some(m) = crate::png::inspect(&bytes)? {
                 if let Some(d) = &data {

@@ -598,13 +598,16 @@ pub fn inspect(
                 continue;
             };
             let value = decimal(field(row, m)?)?;
-            let cleaned = text
-                .trim()
-                .trim_start_matches('$')
-                .trim_end_matches("bps")
-                .trim_end_matches(['%', 'M', 'B'])
-                .trim()
-                .replace(',', "");
+            let shown_text = text.trim();
+            let numeric = match n.attribute("data-unit") {
+                Some("$") => shown_text.strip_prefix('$').unwrap_or(""),
+                Some(unit) => shown_text.strip_suffix(unit).unwrap_or(""),
+                None => shown_text
+                    .trim_start_matches('$')
+                    .trim_end_matches("bps")
+                    .trim_end_matches(['%', 'M', 'B']),
+            };
+            let cleaned = numeric.trim().replace(',', "");
             let parsed = Decimal::from_str_exact(&cleaned);
             if !shown
                 || !bound.contains(&(p, k, m))

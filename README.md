@@ -30,7 +30,7 @@ chart audit margins.svg --data examples/margins.csv \
 
 The margins example draws two panels from 12 illustrative rows, labels the latest period and prints the assessment's risk disclosure. The grammar supports bar, horizontal bar, line and scatter charts over CSV or JSONL. Use a series column for grouped bars or multiple lines, or set `stacked: true` for nonnegative stacked bars. The [worked specs](examples/) and [spec schema](docs/chart.spec.v0.schema.json) show the available fields.
 
-Pass `--lock <lockfile>` to check supplied data and published artifacts against CMD+RVL lock members. Repeat the flag when the relation and artifact are in different locks. `--assess <report>` consumes the upstream decision. A blocked assessment refuses rendering. An explicit `--allow-blocked-draft` produces a visibly marked draft. The receipt exposes policy signals for downstream decisions. The originating data, assessment, spec and overrides are needed for reproducibility.
+Pass `--lock <lockfile>` to require a matching lock member for the source data. Published images are also checked when present in those locks. Repeat the flag for separate source and artifact locks. `--assess <report>` consumes the upstream decision. A blocked assessment refuses rendering. An explicit `--allow-blocked-draft` produces a visibly marked draft. The receipt exposes policy signals for downstream decisions. The originating data, assessment, spec and overrides are needed for reproducibility.
 
 ## Check a published image
 

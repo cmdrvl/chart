@@ -62,6 +62,10 @@ fn mobile_render_audit_verify_and_raster_typography() {
     );
     let svg = fs::read(p.join("out.svg")).unwrap();
     let png = fs::read(p.join("out.png")).unwrap();
+    assert!(
+        png.len() < 1024 * 1024,
+        "The two-panel messaging card exceeded 1 MiB"
+    );
     let audit = run(
         p,
         &[
@@ -288,6 +292,26 @@ fn block_draft_and_lock_drift() {
         "--no-witness",
     ];
     assert_eq!(run(p, &args, 0)["inputs"]["data"]["lock_verified"], true);
+    let proof = run(
+        p,
+        &[
+            "verify",
+            "--spec",
+            "margins.yaml",
+            "--data",
+            "margins.csv",
+            "--lock",
+            "lock.json",
+            "--svg",
+            "locked.svg",
+            "--no-witness",
+        ],
+        0,
+    );
+    assert_eq!(
+        proof["policy_signals"]["reproducibility_band"],
+        "BYTE_IDENTICAL"
+    );
     fs::write(p.join("margins.csv"), b"drift").unwrap();
     assert_eq!(run(p, &args, 2)["refusal"]["code"], "E_INPUT_DRIFT");
 }
@@ -406,5 +430,34 @@ fn stacks_and_refusals() {
     ] {
         fs::write(p.join("margins.csv"), data.replacen(&cell, value, 1)).unwrap();
         assert_eq!(run(p, &args, 2)["refusal"]["code"], code);
+    }
+}
+
+#[test]
+fn simultaneous_chart_runs_append_one_witness_chain() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    fs::write(p.join("r.csv"), "key,margin\nA,10\nB,20\nC,30\n").unwrap();
+    fs::write(p.join("art.svg"), ART).unwrap();
+    std::thread::scope(|s| {
+        for _ in 0..6 {
+            s.spawn(|| {
+                run(
+                    p,
+                    &["audit", "art.svg", "--data", "r.csv", "--key", "key"],
+                    0,
+                )
+            });
+        }
+    });
+    let ledger = fs::read_to_string(p.join("ledger")).unwrap();
+    let records: Vec<Value> = ledger
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert_eq!(records.len(), 6);
+    assert!(records[0]["prev"].is_null());
+    for pair in records.windows(2) {
+        assert_eq!(pair[0]["id"], pair[1]["prev"]);
     }
 }

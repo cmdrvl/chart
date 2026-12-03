@@ -3,6 +3,7 @@ use crate::{
     refusal::*,
     render::{BOLD, REGULAR},
 };
+use cmdrvl_core::hash::{Algorithm, hash_bytes, parse_prefixed};
 use resvg::{tiny_skia, usvg};
 use serde_json::Value;
 use std::io::Cursor;
@@ -28,14 +29,14 @@ pub fn encode(svg: &str, mut meta: Value) -> Result<Vec<u8>> {
     );
     meta["schema"] = "cmdrvl.chart.png_meta.v0".into();
     meta["svg_hash"] = hash(svg.as_bytes()).into();
-    meta["pixel_hash"] = hash(map.data()).into();
+    meta["pixel_hash"] = hash_bytes(Algorithm::Blake3, map.data()).into();
     let mut bytes = Vec::new();
     {
         let mut encoder = png::Encoder::new(&mut bytes, w, h);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         encoder.set_compression(png::Compression::Fast);
-        encoder.set_filter(png::FilterType::NoFilter);
+        encoder.set_filter(png::FilterType::Paeth);
         let mut writer = encoder.write_header().map_err(|e| err(PNG, e))?;
         writer
             .write_image_data(map.data())
@@ -107,9 +108,11 @@ pub fn inspect(bytes: &[u8]) -> Result<Option<Value>> {
     {
         return Err(err(PNG, "Malformed chart provenance"));
     }
-    if let Some(digest) = meta.get("pixel_hash")
-        && digest != &hash(&pixels[..out.buffer_size()])
-    {
+    let digest = meta["pixel_hash"]
+        .as_str()
+        .ok_or_else(|| err(PNG, "Missing pixel digest"))?;
+    let (algorithm, _) = parse_prefixed(digest).map_err(|e| err(PNG, e))?;
+    if digest != hash_bytes(algorithm, &pixels[..out.buffer_size()]) {
         return Err(err(PNG, "Pixel digest mismatch"));
     }
     Ok(Some(meta))

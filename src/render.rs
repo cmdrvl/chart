@@ -16,7 +16,13 @@ pub fn escape(s: &str) -> String {
 }
 pub fn font_style() -> &'static str {
     static STYLE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    STYLE.get_or_init(||[(400,REGULAR),(700,BOLD)].into_iter().map(|(weight,b)|format!("@font-face{{font-family:'Source Sans 3';font-weight:{weight};src:url(data:font/otf;base64,{})}}",STANDARD.encode(b))).collect())
+    STYLE.get_or_init(|| {
+        let regular = include_bytes!("../assets/fonts/Regular.woff2").as_slice();
+        let bold = include_bytes!("../assets/fonts/Bold.woff2").as_slice();
+        [(400,regular),(700,bold)].into_iter().map(|(weight,bytes)|format!(
+            "@font-face{{font-family:'Source Sans 3';font-weight:{weight};src:url(data:font/woff2;base64,{}) format('woff2')}}",STANDARD.encode(bytes)
+        )).collect()
+    })
 }
 struct Ink {
     bg: &'static str,
@@ -429,14 +435,19 @@ impl PanelPlot<'_> {
         for i in 0..=tick_count {
             let value = lo + step * i as f64;
             let v = axis(value);
-            let tick = format!(
-                "{:.*}{}",
-                usize::from(p.y_format.decimals)
-                    .max((-step.log10().floor()).max(0.) as usize)
-                    .min(12),
-                value,
-                p.y_format.unit
+            let places = usize::from(p.y_format.decimals).max(
+                ((-decade.log10()).round() as i32 + i32::from(multiple == 2.5)).max(0) as usize,
             );
+            let number = if places > 12 {
+                format!("{value:.2e}")
+            } else {
+                format!("{value:.places$}")
+            };
+            let tick = if p.y_format.unit == "$" {
+                format!("${number}")
+            } else {
+                format!("{number}{}", p.y_format.unit)
+            };
             if horizontal {
                 c.rule(v, top, v, bottom);
                 c.text((v, bottom + 22.), &tick, 16, false, "middle", "")
@@ -638,9 +649,10 @@ impl PanelPlot<'_> {
         writeln!(c.svg, r#"<g transform="scale(0.01)">{marks}</g>"#).unwrap();
         for (x, y, k, label, v) in labels {
             let attrs = format!(
-                r#"data-key="{}" data-metric="{}" data-role="value-label""#,
+                r#"data-key="{}" data-metric="{}" data-unit="{}" data-role="value-label""#,
                 escape(&k),
-                escape(&p.y)
+                escape(&p.y),
+                escape(&p.y_format.unit)
             );
             let anchor = if !horizontal {
                 "middle"

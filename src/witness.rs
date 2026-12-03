@@ -1,4 +1,4 @@
-//! Witness ledger: one appended record per comparison run.
+//! Witness ledger: one appended record per chart operation.
 //!
 //! The ledger is shared by the whole spine. Records follow the family
 //! `witness.v0` shape, with `prev` holding the id of the record before it so
@@ -6,8 +6,8 @@
 
 use std::env;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -134,10 +134,9 @@ pub fn record_run(facts: RunFacts) -> std::io::Result<()> {
         outcome: facts.outcome.to_owned(),
         exit_code: facts.exit_code,
         output_hash: format!("blake3:{}", blake3::hash(&facts.output).to_hex()),
-        prev: last_id(&path),
+        prev: None,
         ts: timestamp(),
     };
-    record.seal();
 
     if let Some(parent) = path
         .parent()
@@ -145,7 +144,14 @@ pub fn record_run(facts: RunFacts) -> std::io::Result<()> {
     {
         fs::create_dir_all(parent)?;
     }
-    let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
+    let mut file = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .append(true)
+        .open(&path)?;
+    file.lock()?;
+    record.prev = last_id(&mut file)?;
+    record.seal();
     writeln!(file, "{}", canonical_json(&record))?;
     file.sync_all()
 }
@@ -156,14 +162,33 @@ fn binary_hash() -> Option<String> {
 }
 
 /// Id of the last record in the ledger, whichever tool wrote it.
-fn last_id(path: &Path) -> Option<String> {
-    // Read as bytes: a damaged line must not hide the records after it.
-    let bytes = std::fs::read(path).ok()?;
-    let last = bytes
-        .split(|&byte| byte == b'\n')
-        .rfind(|line| !line.trim_ascii().is_empty())?;
-    let value: Value = serde_json::from_slice(last).ok()?;
-    value.get("id")?.as_str().map(str::to_owned)
+fn last_id(file: &mut fs::File) -> std::io::Result<Option<String>> {
+    let end = file.seek(SeekFrom::End(0))?;
+    let mut window = 4096;
+    loop {
+        let start = end.saturating_sub(window);
+        file.seek(SeekFrom::Start(start))?;
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)?;
+        let tail = bytes.trim_ascii_end();
+        let newline = tail.iter().rposition(|&b| b == b'\n');
+        if start == 0 || newline.is_some() {
+            if tail.is_empty() {
+                return Ok(None);
+            }
+            let record: Value = serde_json::from_slice(&tail[newline.map_or(0, |i| i + 1)..])?;
+            return record["id"]
+                .as_str()
+                .map(|s| Some(s.to_owned()))
+                .ok_or_else(|| {
+                    std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "Missing witness record id",
+                    )
+                });
+        }
+        window = window.saturating_mul(2);
+    }
 }
 
 /// UTC time as `YYYY-MM-DDTHH:MM:SSZ`, from `SOURCE_DATE_EPOCH` when set.
