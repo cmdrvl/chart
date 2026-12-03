@@ -1,47 +1,58 @@
 # chart
 
-**Compile grounded, publication-grade charts from locked data—and audit custom SVGs so bars, labels, axes, and disclosures match the underlying evidence.**
+Render a chart from a table, then check the published image against its source. `chart` is an offline Rust CLI in the CMD+RVL verification spine. It produces an SVG for publication, a 2× PNG for messaging and a JSON receipt for downstream tools.
 
-`chart` is a deterministic Rust CLI in the [CMD+RVL](https://github.com/cmdrvl) verification spine. It supports two complementary workflows in one binary:
+<img src="docs/images/regional-exposure.png" width="390" alt="Regional exposure. Horizontal bars show the Northeast has the largest share of an illustrative portfolio."/>
 
-1. **`chart render` (Tier 3 — for Cairn, CI, and automated memos):** Compiles a declarative `chart.spec.v0` + locked CSV/JSONL relation + optional `assess.v0` gate into byte-identical **SVG** and **PNG** (using pure-Rust `resvg` and a single bundled open-source font, zero Python/matplotlib, zero host font drift), automatically enforcing zero baselines, printing required `assess` risk footnotes, and embedding provenance in SVG `<metadata>` and PNG `iTXt`.
-2. **`chart audit` (Tier 2 — for custom D3, Datawrapper, Observable, ggplot2, matplotlib, Figma, and Illustrator SVGs):** Runs post-render deterministic checks over finished artist-designed SVGs—verifying bound data values, printed `<text>` labels, actual rendered SVG bar/point affine proportionality + zero baseline, and visible required disclosures—while leaving 100% of typography, colors, and visual art untouched.
-3. **`chart verify` (six months later):** Re-renders Tier 3 charts to confirm exact byte identity, re-audits Tier 2 SVGs against locked inputs, and validates embedded PNG `iTXt` provenance chunks offline.
+## Make a chart
 
-## Status
+From this checkout, install with `cargo install --locked --path .`. The example uses an illustrative portfolio. Its spec names the columns, title and units. The CSV supplies every bar and value label.
 
-Bootstrapped with the full engineering specification in [`docs/PLAN_CHART.md`](docs/PLAN_CHART.md). Implementation of `v0.1.0` is tracked in `.beads/`.
+```sh
+chart render examples/exposure.yaml --data examples/exposure.csv \
+  --svg exposure.svg --png exposure.png --out exposure.report.json --json
 
-## Quick Start (planned v0.1.0 surface)
-
-```bash
-# Render a grounded 2-panel comparison (SVG + retina PNG with embedded iTXt provenance)
-chart render grocer_margins.yaml \
-  --data top4_margins_3y.csv \
-  --lock derived.lock.json \
-  --assess assess.report.json \
-  --layout wide \
-  --svg grocer_margins.svg \
-  --png grocer_margins.png \
-  --json
-
-# Audit a custom D3 / Datawrapper / Illustrator SVG against locked data
-chart audit custom_chart.svg \
-  --data top4_margins_3y.csv \
-  --lock derived.lock.json \
-  --require-disclosure "% of total revenue" \
-  --json
-
-# Verify six months later (re-renders Tier 3 or re-audits Tier 2)
-chart verify \
-  --spec grocer_margins.yaml \
-  --data top4_margins_3y.csv \
-  --lock derived.lock.json \
-  --svg grocer_margins.svg \
-  --png grocer_margins.png \
-  --json
+chart verify --spec examples/exposure.yaml --data examples/exposure.csv \
+  --svg exposure.svg --png exposure.png --json
 ```
 
-## License
+Use the mobile PNG as a message attachment. Mobile is 1440 × 1080 pixels, tall is 1440 × 1800 and wide is 2400 × 1350. Light and dark themes use Source Sans 3, bundled with the binary. Set `--theme dark` or `--layout tall` to override the spec. Supply the same overrides on exact verification.
 
-MIT — see [LICENSE](LICENSE).
+## Bind the evidence
+
+```sh
+chart render examples/margins.yaml --data examples/margins.csv \
+  --assess examples/risk.json --svg margins.svg --png margins.png --json
+
+chart audit margins.svg --data examples/margins.csv \
+  --spec examples/margins.yaml --assess examples/risk.json --json
+```
+
+The margins example draws two panels from 12 illustrative rows, labels the latest period and prints the assessment's risk disclosure. The grammar supports bar, horizontal bar, line and scatter charts over CSV or JSONL. Use a series column for grouped bars or multiple lines, or set `stacked: true` for nonnegative stacked bars. The [worked specs](examples/) and [spec schema](docs/chart.spec.v0.schema.json) show the available fields.
+
+Pass `--lock <lockfile>` to check supplied data and published artifacts against CMD+RVL lock members. Repeat the flag when the relation and artifact are in different locks. `--assess <report>` consumes the upstream decision. A blocked assessment refuses rendering. An explicit `--allow-blocked-draft` produces a visibly marked draft. The receipt exposes policy signals for downstream decisions. The originating data, assessment, spec and overrides are needed for reproducibility.
+
+## Check a published image
+
+| Available evidence | Command | Result on success |
+|---|---|---|
+| Spec, data, original options, published SVG or PNG | `chart verify --spec spec.yaml --data data.csv --png card.png` | Re-rendered bytes match the published artifact. |
+| Annotated SVG and data | `chart audit figure.svg --data data.csv --key id` | Bound marks and labels agree with the data within the audit tolerance. Add `--spec` for panel, label-format and required-label checks. |
+| Original PNG | `chart verify --png card.png` | Reads the embedded provenance and checks the decoded pixel digest. Supplying `--data` also compares the source digest. |
+
+An artist SVG identifies each panel with `data-panel` and `data-axis-kind`. Bind each rectangle or circle to its row and column with `data-key` and `data-metric`. A label can reference a mark ID with `data-for`. For bars, declare the zero position with `data-baseline-px`. Pass `--require-disclosure 'text'` to check visible copy. The auditor reads flat SVG text, explicit rect/circle geometry, straight polylines and positive axis-aligned transforms. It measures affine proportionality and baseline placement. It cannot establish the meaning of an editorial title, detect every possible visual occlusion or authenticate an unsigned PNG. Messaging services can strip metadata or recompress attachments. Keep the original for later verification. [Artist SVG conventions](docs/PLAN_CHART.md)
+
+## CLI contract
+
+Exit **0** is `PASS`, **1** is `FAIL` with findings and **2** is a typed `REFUSAL`. Use `--json` for one JSON object on stdout, `--out` to save a completed report and `--no-witness` for runs that should leave the shared witness ledger untouched.
+
+```sh
+chart capabilities --json
+chart robot-docs guide
+chart doctor triage --json
+chart --input-schema
+chart --schema
+chart witness last --json
+```
+
+The machine-readable interfaces are [operator.json](operator.json) and [chart.report.v0](docs/chart.report.v0.schema.json). Development and release instructions are in [AGENTS.md](AGENTS.md). The CLI uses the [MIT license](LICENSE). The fonts use the [SIL Open Font License](assets/fonts/OFL.txt).

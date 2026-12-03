@@ -1,0 +1,16 @@
+schema_version: 1
+spec_id: portfolio.regional-exposure
+kind: hbar
+layout: mobile
+title: Regional exposure
+subtitle: Northeast accounts for the largest share of the balance.
+source_line: Source · Illustrative portfolio
+data:
+  key: [region]
+  x: region
+panels:
+  - id: share
+    title: Share of outstanding balance
+    y: share
+    y_format: {unit: "%", decimals: 0}
+    label_series: [""]

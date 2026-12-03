@@ -1,0 +1,38 @@
+[package]
+name = "chart"
+version = "0.1.0"
+edition = "2024"
+authors = ["CMD+RVL <engineering@cmdrvl.com>"]
+description = "Render grounded charts, audit SVG geometry and verify published images offline"
+license = "MIT"
+repository = "https://github.com/cmdrvl/chart"
+
+[dependencies]
+base64 = "0.22"
+blake3 = "1"
+charts-rs = { version = "=2.5.0", default-features = false }
+clap = { version = "4", features = ["derive"] }
+cmdrvl-core = { git = "https://github.com/cmdrvl/core", rev = "b69aec585601dabcc2399ded0115cd6f3dc72025" }
+csv = "1"
+crc32fast = "1"
+png = "0.17"
+resvg = { version = "0.50", default-features = false, features = ["text"] }
+roxmltree = "0.21"
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+serde_yaml = "0.9"
+svgtypes = "0.16"
+tempfile = "3"
+ttf-parser = "0.25"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+spine-rules = { git = "https://github.com/cmdrvl/spine-rules", rev = "89998fa1aa745e04edcf5f1fe404ec76dafa1747" }

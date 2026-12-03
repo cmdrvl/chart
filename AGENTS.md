@@ -1,51 +1,28 @@
-# AGENTS.md - chart
+# AGENTS.md — chart
 
-> Repo-specific guidelines. Inherits shared rules from [`../AGENTS.md`](../AGENTS.md).
+Inherits the [shared CMD+RVL rules](../AGENTS.md). Work on the remote default branch. Track implementation and deferred scope with `br`. Reserve the exact paths you edit, run UBS on changed files, flush Beads, and push the verified change.
 
----
+## Quick reference
 
-## Quick Reference
-
-```bash
-# Find and claim work
-br ready --limit 0 --json
-br show <id> --json
-br update <id> --status in_progress --json
-
-# Verify changes
+```sh
+br ready
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-
-# Agent discovery surfaces (once implemented)
-chart capabilities --json
-chart robot-docs guide
-chart doctor triage --json
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+cargo run --locked -- capabilities --json
+cargo run --locked -- doctor triage --json
 ```
 
-Do not bump `Cargo.toml` for normal work once a release workflow is active. Keep `operator.json` `tool_version` equal to the Cargo version (enforce with a test).
+## What chart owns
 
----
+`render` binds spec columns to locked or caller-supplied bytes, lays out the figure and emits SVG and PNG. `audit` reads finished SVG geometry and text independently of the layout code. `verify` compares reproduced bytes or checks the strongest evidence supplied. Assessment policy, upstream financial calculations and message delivery belong to their callers.
 
-## chart - What This Project Does
+The [design](docs/PLAN_CHART.md), [user guide](README.md), [spec schema](docs/chart.spec.v0.schema.json), [report schema](docs/chart.report.v0.schema.json) and [operator contract](operator.json) describe the public interfaces. Record unsupported design scope in Beads. Update examples and schemas in the same change as their interfaces.
 
-`chart` makes visual financial claims mechanically verifiable without forcing human designers to abandon D3, Datawrapper, ggplot2, matplotlib, or Illustrator:
+## Engineering rules
 
-- **`chart render`** compiles `(locked data + chart.spec.v0 + optional assess.v0)` deterministically into byte-identical SVG and PNG (pure Rust + bundled SIL OFL font + PNG `iTXt` provenance chunk), powering automated pipelines such as Cairn MMS/iMessage responses, CI, and x402 packs.
-- **`chart audit`** runs post-render data, label, affine-geometry, zero-baseline, and visible-disclosure verification over custom artist-designed SVGs carrying lightweight `data-*` attributes.
-- **`chart verify`** re-verifies published SVGs and PNGs offline months later.
-
-### Source of Truth
-
-- **Spec:** [`docs/PLAN_CHART.md`](./docs/PLAN_CHART.md). Do not invent undocumented behavior; file a bead for spec clarifications before diverging.
-- **Schemas (to create during v0 implementation):** `docs/chart.report.v0.schema.json`, `docs/chart.spec.v0.schema.json`, `operator.json`.
-
-### Non-Negotiable Engineering Rules
-
-1. `#![forbid(unsafe_code)]` across the entire crate.
-2. **Cross-platform byte determinism:** Embed one SIL OFL font via `include_bytes!` and never load system fonts (`load_system_fonts` must never be called). Same inputs produce byte-identical SVG, PNG, and JSON on macOS and Linux.
-3. **No `HashMap` in serialized output:** Use `BTreeMap` everywhere in JSON/SVG/PNG metadata output (`spine-rules` `no-hashmap-in-output.yml`).
-4. **Fail closed:** Exit `0` (`PASS`), `1` (`FAIL`), `2` (`REFUSAL`). Never silently skip null/NaN points, never silently truncate bar baselines, never silently render over `assess: BLOCK` without `--allow-blocked-draft`.
-5. **Render-audit round-trip:** Every SVG emitted by `chart render` must pass `chart audit` with `outcome: PASS` and `max_geometry_residual_px <= 0.01`.
-6. **Zero network, zero ambient clocks in outputs.**
-7. **Single source of truth for error codes:** All `E_*` refusal and finding strings live in `src/refusal.rs`.
+- Use Rust 2024, Cargo and `#![forbid(unsafe_code)]`. Keep exact decimals for labels. Bundle fonts and render without host fonts, network, clocks or locale in the report or image.
+- Use `cmdrvl-core` for shared digest and lock semantics. Keep serialized collections ordered. Put refusal and finding codes in `src/refusal.rs`.
+- Exit 0 for PASS, 1 for FAIL and 2 for REFUSAL. JSON mode emits one report. Preserve the upstream assessment and draft watermark. Never drop a bad row silently.
+- Test real CLI operations, including a deliberate distortion or change to the source bytes. Re-run artist audits independently of the renderer. Keep the rendered example readable at phone width. CI compares SVG, PNG and receipt bytes from Linux, macOS and Windows.
+- Keep `operator.json` and Cargo versions in sync. Cut releases only on operator request. A version bump on main or an explicit release workflow dispatch builds five targets, signs the checksum manifest and updates the CMD+RVL Homebrew tap. The initial manifest addition does not cut a release.

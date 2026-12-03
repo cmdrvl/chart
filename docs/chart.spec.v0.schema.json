@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spec",
+  "type": "object",
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/Binding"
+    },
+    "disclosures": {
+      "$ref": "#/$defs/Disclosures",
+      "default": {
+        "require_from_assess": false,
+        "required_text": []
+      }
+    },
+    "footnotes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "kind": {
+      "$ref": "#/$defs/Kind"
+    },
+    "layout": {
+      "$ref": "#/$defs/Layout",
+      "default": "mobile"
+    },
+    "panels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Panel"
+      }
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "default": {
+        "show_footer_stamp": false,
+        "verify_uri": null
+      }
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0
+    },
+    "source_line": {
+      "type": "string",
+      "default": ""
+    },
+    "spec_id": {
+      "type": "string"
+    },
+    "stacked": {
+      "type": "boolean",
+      "default": false
+    },
+    "subtitle": {
+      "type": "string",
+      "default": ""
+    },
+    "theme": {
+      "$ref": "#/$defs/Theme",
+      "default": "light"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "spec_id",
+    "kind",
+    "title",
+    "data",
+    "panels"
+  ],
+  "$defs": {
+    "Axis": {
+      "type": "string",
+      "enum": [
+        "x",
+        "y"
+      ]
+    },
+    "Binding": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "series": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "series_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "x": {
+          "type": "string"
+        },
+        "x_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "x_order": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "x"
+      ]
+    },
+    "Disclosures": {
+      "type": "object",
+      "properties": {
+        "require_from_assess": {
+          "type": "boolean",
+          "default": false
+        },
+        "required_text": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Format": {
+      "type": "object",
+      "properties": {
+        "decimals": {
+          "type": "integer",
+          "format": "uint8",
+          "default": 0,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": false
+    },
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "bar",
+        "hbar",
+        "line",
+        "scatter"
+      ]
+    },
+    "Layout": {
+      "type": "string",
+      "enum": [
+        "mobile",
+        "tall",
+        "wide"
+      ]
+    },
+    "Panel": {
+      "type": "object",
+      "properties": {
+        "allow_truncated_baseline": {
+          "type": "boolean",
+          "default": false
+        },
+        "axis_break_disclosure": {
+          "type": "string",
+          "default": ""
+        },
+        "axis_scale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "label_series": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_lines": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        },
+        "show_points": {
+          "type": "boolean",
+          "default": true
+        },
+        "title": {
+          "type": "string",
+          "default": ""
+        },
+        "y": {
+          "type": "string"
+        },
+        "y_format": {
+          "$ref": "#/$defs/Format",
+          "default": {
+            "decimals": 0,
+            "unit": ""
+          }
+        },
+        "y_zero": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "y"
+      ]
+    },
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "show_footer_stamp": {
+          "type": "boolean",
+          "default": false
+        },
+        "verify_uri": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "Reference": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "axis",
+        "value",
+        "label"
+      ]
+    },
+    "Theme": {
+      "type": "string",
+      "enum": [
+        "light",
+        "dark"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+schema_version: 1
+spec_id: grocers.margins.example
+kind: bar
+layout: wide
+title: "Grocers’ margins tell two different stories"
+subtitle: "Gross and operating margin as % of total revenue"
+source_line: "Source: illustrative data from the chart design example"
+data:
+  key: [entity_year]
+  x: ticker
+  series: period
+  series_labels: {Y1: Oldest year, Y2: Middle year, Y3: Latest year}
+  x_order: [WMT, KR, COST, ACI]
+panels:
+  - id: gross
+    title: Gross margin
+    y: gross_margin_pct
+    y_format: {unit: "%", decimals: 1}
+    label_series: [Y3]
+  - id: operating
+    title: Operating margin
+    y: operating_margin_pct
+    y_format: {unit: "%", decimals: 1}
+    label_series: [Y3]
+disclosures:
+  require_from_assess: true
+  required_text: ["% of total revenue"]

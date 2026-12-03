@@ -1,0 +1,16 @@
+{
+ "schema_version":"operator.v1","name":"chart","tool_version":"0.1.0","contract_version":"0.1.0",
+ "description":"Compile grounded editorial charts, audit annotated SVGs and verify published artifacts offline.",
+ "repository":"https://github.com/cmdrvl/chart","license":"MIT",
+ "invocation":{"binary":"chart","usage":["chart render SPEC --data RELATION --png chart.png --json","chart audit SVG --data RELATION --key KEY --json","chart verify --spec SPEC --data RELATION --svg SVG --png PNG --json"],"output_mode":"report","output_schema":"chart.report.v0","json_flag":"--json"},
+ "capabilities":{"chart_kinds":["bar","hbar","line","scatter"],"layouts":["mobile","tall","wide"],"themes":["light","dark"],"data":["csv","jsonl"],"witness":{"default":"recorded_by_default","no_witness_flag":"suppresses_recording"}},
+ "exit_codes":{"0":{"meaning":"PASS","domain":"positive"},"1":{"meaning":"FAIL","domain":"negative"},"2":{"meaning":"REFUSAL","domain":"error"}},
+ "commands":[{"name":"render"},{"name":"audit"},{"name":"verify"},{"name":"doctor"},{"name":"capabilities"},{"name":"robot-docs"},{"name":"witness"}],
+ "options":[{"flag":"--json","name":"json"},{"flag":"--out","name":"out"},{"flag":"--describe","name":"describe"},{"flag":"--schema","name":"schema"},{"flag":"--input-schema","name":"input_schema"},{"flag":"--no-witness","name":"no_witness"}],
+ "refusals":[{"code":"E_BAD_SPEC"},{"code":"E_BAD_SVG"},{"code":"E_BAD_PNG"},{"code":"E_INPUT_DRIFT"},{"code":"E_INPUT_NOT_LOCKED"},{"code":"E_MISSING_COLUMN"},{"code":"E_EMPTY_DATA"},{"code":"E_DUPLICATE_POINT"},{"code":"E_NON_FINITE_VALUE"},{"code":"E_TRUNCATED_BASELINE_DISALLOWED"},{"code":"E_NEGATIVE_STACK_VALUE"},{"code":"E_ASSESS_BLOCKED"},{"code":"E_UNSUPPORTED_AXIS_SCALE"},{"code":"E_UNSUPPORTED_TRANSFORM"},{"code":"E_IO"},{"code":"E_DATA_MISMATCH"},{"code":"E_MISSING_KEY"},{"code":"E_UNBOUND_MARK"},{"code":"E_LABEL_MISMATCH"},{"code":"E_VISUAL_DISTORTION"},{"code":"E_TRUNCATED_BASELINE"},{"code":"E_MISSING_DISCLOSURE"},{"code":"E_HIDDEN_DISCLOSURE"},{"code":"E_BYTE_MISMATCH"},{"code":"E_PNG_METADATA_MISSING"},{"code":"E_PNG_METADATA_MISMATCH"}],
+ "formats":["csv","jsonl","svg","png","yaml","json"],
+ "agent_surfaces":{"doctor":{"command":"chart doctor --json","mutates":false},"doctor_triage":{"command":"chart doctor triage --json","mutates":false},"capabilities":{"command":"chart capabilities --json","mutates":false}},
+ "pipeline":{"upstream":["lock","assess"],"downstream":["assess","pack"]},
+ "env_vars":[{"name":"EPISTEMIC_WITNESS","description":"Shared JSONL witness ledger path"}],
+ "side_effects":{"reads_files":true,"writes_files":true,"network":false,"writes_witness":true,"notes":"--no-witness suppresses append. Discovery and witness queries are read-only."}
+}

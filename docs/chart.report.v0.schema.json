@@ -1,0 +1,5 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema","title":"chart.report.v0","type":"object",
+ "required":["tool","version","mode","outcome","inputs","outputs","audit","policy_signals","refusal"],
+ "properties":{"tool":{"const":"chart"},"version":{"const":"chart.report.v0"},"mode":{"type":"string"},"outcome":{"enum":["PASS","FAIL","REFUSAL"]},"spec":{"type":["object","null"]},"inputs":{"type":"object"},"outputs":{"type":"object"},"audit":{"type":["object","null"]},"policy_signals":{"type":"object","required":["grounding_tier","data_band","geometry_band","label_band","disclosure_band","reproducibility_band","admissibility_band"]},"refusal":{"type":["object","null"]}}
+}

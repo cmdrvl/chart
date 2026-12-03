@@ -1,0 +1,13 @@
+entity_year,ticker,period,gross_margin_pct,operating_margin_pct
+WMT-Y1,WMT,Y1,24.1,3.5
+WMT-Y2,WMT,Y2,24.5,3.9
+WMT-Y3,WMT,Y3,24.9,4.2
+KR-Y1,KR,Y1,22.6,2.4
+KR-Y2,KR,Y2,22.9,2.1
+KR-Y3,KR,Y3,23.3,1.3
+COST-Y1,COST,Y1,12.1,3.2
+COST-Y2,COST,Y2,12.5,3.6
+COST-Y3,COST,Y3,12.8,3.9
+ACI-Y1,ACI,Y1,26.1,1.9
+ACI-Y2,ACI,Y2,26.7,1.5
+ACI-Y3,ACI,Y3,27.2,0.9

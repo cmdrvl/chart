@@ -1,0 +1,40 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Render the worked example
+        shell: bash
+        run: |
+          mkdir -p rendered
+          cargo run --locked -- --input-schema > rendered/spec.json
+          diff docs/chart.spec.v0.schema.json rendered/spec.json
+          cargo run --locked -- render examples/margins.yaml --data examples/margins.csv --assess examples/risk.json --svg rendered/chart.svg --png rendered/chart.png --out rendered/report.json --no-witness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rendered-${{ matrix.os }}
+          path: rendered/
+  compare:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Compare published bytes on all three platforms
+        run: |
+          diff -rq rendered-ubuntu-latest rendered-macos-15
+          diff -rq rendered-ubuntu-latest rendered-windows-latest
