@@ -58,3 +58,9 @@ chart witness last --json
 ```
 
 The machine-readable interfaces are [operator.json](operator.json) and [chart.report.v0](docs/chart.report.v0.schema.json). Development and release instructions are in [AGENTS.md](AGENTS.md). The CLI uses the [MIT license](LICENSE). The fonts use the [SIL Open Font License](assets/fonts/OFL.txt).
+
+## Part of the CMD+RVL Open-Source Suite
+
+- **Interactive CLI demos:** Browse all 17 open-source verification demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)** or inspect the full suite at **[github.com/cmdrvl](https://github.com/cmdrvl)**.
+- **Live verified charts:** See a browser-verified spine pack with a signed SVG chart on **[ABS-15G Issuance Filings](https://cmdrvl.com/stats/abs-15g-issuance-filings/)** and the six-month text + SVG chart grounding walkthrough in **[AI Needs More Structure](https://cmdrvl.com/blog/ai-needs-more-structure/)**.
+- **Pairing with hosted data & MCPs:** `chart` renders and audits charts locally. When chart inputs come from warehouse pipelines or public filings, pair it with keyed [**Data MCP**](https://cmdrvl.com/tools/data/) and [**Evidence MCP**](https://cmdrvl.com/tools/evidence/) ([full MCP catalog](https://cmdrvl.com/mcp-servers/)) to extend provenance back to the publisher.
