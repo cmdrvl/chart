@@ -1,5 +1,5 @@
 {
- "schema_version":"operator.v1","name":"chart","tool_version":"0.1.0","contract_version":"0.1.0",
+ "schema_version":"operator.v1","name":"chart","tool_version":"0.1.1","contract_version":"0.1.0",
  "description":"Compile grounded editorial charts, audit annotated SVGs and verify published artifacts offline.",
  "repository":"https://github.com/cmdrvl/chart","license":"MIT",
  "invocation":{"binary":"chart","usage":["chart render SPEC --data RELATION --png chart.png --json","chart audit SVG --data RELATION --key KEY --json","chart verify --spec SPEC --data RELATION --svg SVG --png PNG --json"],"output_mode":"report","output_schema":"chart.report.v0","json_flag":"--json"},

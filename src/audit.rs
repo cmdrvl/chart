@@ -155,6 +155,10 @@ impl Audit {
         if points.is_empty() {
             return;
         }
+        if zero && let Some(scale) = proportional_scale(points, tol) {
+            self.check_residuals(points, scale, 0., tol);
+            return;
+        }
         let count = points.len() as f64;
         let mx = points.iter().map(|p| p.1).sum::<f64>() / count;
         let my = points.iter().map(|p| p.2).sum::<f64>() / count;
@@ -172,6 +176,9 @@ impl Audit {
         if zero && ((var > 0. && b.abs() > tol) || (var == 0. && mx == 0. && my.abs() > tol)) {
             self.fail(TRUNC, json!({"intercept_px":b}))
         }
+        self.check_residuals(points, a, b, tol);
+    }
+    fn check_residuals(&mut self, points: &[(String, f64, f64)], a: f64, b: f64, tol: f64) {
         for (k, v, p) in points {
             let expected = a * v + b;
             let residual = (p - expected).abs();
@@ -185,6 +192,41 @@ impl Audit {
         }
     }
 }
+
+fn proportional_scale(points: &[(String, f64, f64)], tol: f64) -> Option<f64> {
+    // Rectangle lengths are emitted to one decimal place. With nearly equal
+    // values, even that rounding can make a free-intercept fit unstable.
+    // Check whether one positive zero-origin slope explains every bar within
+    // serialization error, without increasing the caller's pixel tolerance.
+    let mut min = 0.0_f64;
+    let mut max = f64::INFINITY;
+    let mut cross = 0.;
+    let mut squares = 0.;
+    for &(_, value, length) in points {
+        let error = tol.min(0.05 + length.abs() * f64::from(f32::EPSILON));
+        if value == 0. {
+            if length.abs() > error {
+                return None;
+            }
+            continue;
+        }
+        let a = (length - error) / value;
+        let b = (length + error) / value;
+        min = min.max(a.min(b));
+        max = max.min(a.max(b));
+        cross += value * length;
+        squares += value * value;
+    }
+    if min > max || max <= 0. {
+        return None;
+    }
+    if squares == 0. {
+        return Some(1.);
+    }
+    let scale = (cross / squares).clamp(min, max);
+    (scale.is_finite() && scale > 0.).then_some(scale)
+}
+
 pub fn inspect(
     bytes: &[u8],
     rel: &Relation,

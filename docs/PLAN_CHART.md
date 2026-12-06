@@ -253,6 +253,7 @@ For each `data-panel` group with $m \ge 2$ bound marks:
    - Require $a > 0$ (monotonic orientation; inverted bar scale fails `E_VISUAL_DISTORTION`).
    - Compute $\max_i |p_i - (a \cdot v_i + b)|$. If $> \tau_{\text{px}}$ (default `1.0 px`), fail with `E_VISUAL_DISTORTION`, reporting the exact `mark_id` / `key`, `expected_px`, `observed_px`, and `residual_px`.
 4. **Zero-baseline check (`bar` / `hbar`):**
+   - For a declared zero baseline, first check whether one positive scale through the origin explains every signed bar length within SVG serialization precision and the existing pixel tolerance. This avoids extrapolating an intercept from nearly equal values when the observed lengths already support a zero baseline.
    - When `v_i` values are non-negative, the fitted intercept $|b|$ represents baseline offset from zero. If $|b| > \tau_{\text{px}}$ (meaning bars do not start at zero!) and no explicit `axis_break_disclosure` is present and visibly rendered, fail with `E_TRUNCATED_BASELINE`.
 5. **Data & label checks:**
    - Every bound mark's `data-key` must exist in the locked data relation, and its `data-value` (if declared) must match the relation's decimal value within `value_tolerance` (default `0`, exact match).

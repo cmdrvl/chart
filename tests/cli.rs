@@ -162,6 +162,55 @@ const ART: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="380" height=
 <rect id="b" x="40" y="140" width="15" height="60" data-key="B" data-metric="margin"/>
 <rect id="c" x="70" y="110" width="15" height="90" data-key="C" data-metric="margin"/>
 </g><text data-for="c" x="175" y="104">30%</text></g><text x="10" y="240">Percent of sales</text></svg>"#;
+
+#[test]
+fn close_values_keep_the_zero_baseline_on_mobile() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    fs::write(p.join("data.csv"), "key,value\nA,10000\nB,10001\n").unwrap();
+    for kind in ["bar", "hbar"] {
+        fs::write(
+            p.join("spec.yaml"),
+            format!(
+                "schema_version: 1\nspec_id: close-values\nkind: {kind}\ntitle: Close values\nsource_line: Source data\ndata: {{key: [key], x: key}}\npanels: [{{id: values, title: Values, y: value}}]\n"
+            ),
+        )
+        .unwrap();
+        let svg = format!("{kind}.svg");
+        let report = run(
+            p,
+            &[
+                "render",
+                "spec.yaml",
+                "--layout",
+                "mobile",
+                "--data",
+                "data.csv",
+                "--svg",
+                &svg,
+                "--no-witness",
+            ],
+            0,
+        );
+        assert_eq!(report["audit"]["marks_checked"], 2);
+        assert_eq!(report["audit"]["truncated_baselines"], 0);
+        let audited = run(
+            p,
+            &[
+                "audit",
+                &svg,
+                "--data",
+                "data.csv",
+                "--key",
+                "key",
+                "--no-witness",
+            ],
+            0,
+        );
+        assert_eq!(audited["audit"]["marks_checked"], 2);
+    }
+}
+
 #[test]
 fn independent_artist_svg_and_planted_edits() {
     let dir = tempfile::tempdir().unwrap();
